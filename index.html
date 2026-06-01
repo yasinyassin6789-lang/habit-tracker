@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>متابع العادات 🎮</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0a0a0c;font-family:'Tajawal','Cairo',sans-serif;}
+@keyframes pop     {0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes shake   {0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes nucPulse{0%,100%{box-shadow:0 0 20px rgba(180,0,0,0.4)}50%{box-shadow:0 0 50px rgba(220,0,0,0.9)}}
+@keyframes shimmer {0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes float   {0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes winGlow {0%,100%{box-shadow:0 0 20px rgba(212,175,55,0.3)}50%{box-shadow:0 0 40px rgba(212,175,55,0.7)}}
+@keyframes buyPop  {0%{transform:scale(1)}30%{transform:scale(1.08)}70%{transform:scale(0.97)}100%{transform:scale(1)}}
+.pop-anim {animation:pop 0.35s ease;}
+.nuc-shake{animation:shake 0.5s ease;}
+.nuc-pulse{animation:nucPulse 2s infinite;}
+.win-glow {animation:winGlow 2s infinite;}
+.float    {animation:float 3s ease-in-out infinite;}
+.buy-pop  {animation:buyPop 0.5s ease;}
+.tab-btn{flex:1;padding:9px;border:none;border-radius:10px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.tab-btn.active {background:#d4af37;color:#0a0a0c;}
+.tab-btn.inactive{background:transparent;color:rgba(240,236,228,0.38);}
+.task-btn{width:100%;background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.08);border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.25s;color:#f0ece4;font-family:inherit;font-size:15px;font-weight:500;text-align:right;}
+.task-btn:hover{background:rgba(255,255,255,0.08);transform:translateX(-3px);}
+.task-btn.done {background:rgba(212,175,55,0.13);border-color:rgba(212,175,55,0.55);}
+.task-btn.bonus{background:rgba(100,180,100,0.1);border-color:rgba(100,180,100,0.4);}
+.task-btn.locked{opacity:0.3;cursor:not-allowed;}
+.task-btn.pop-anim{animation:pop 0.35s ease;}
+.check-circle{width:27px;height:27px;border-radius:50%;border:2px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.25s;font-size:13px;font-weight:900;}
+.check-circle.core {background:#d4af37;border-color:#d4af37;color:#0a0a0c;}
+.check-circle.bonus{background:#64b464;border-color:#64b464;color:#fff;}
+.nothing-btn{width:100%;background:rgba(120,0,0,0.18);border:2px dashed rgba(200,0,0,0.4);border-radius:14px;padding:14px 15px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.25s;color:rgba(255,100,100,0.75);font-family:inherit;font-size:14px;font-weight:700;text-align:right;}
+.nothing-btn:hover{background:rgba(160,0,0,0.28);border-color:rgba(220,0,0,0.65);color:#ff6b6b;transform:translateX(-3px);}
+.nothing-btn.active{background:rgba(160,0,0,0.32);border:2px solid rgba(220,0,0,0.75);color:#ff4444;}
+.result-card{border-radius:20px;padding:20px 16px;text-align:center;}
+.result-card.win {background:linear-gradient(135deg,rgba(212,175,55,0.18),rgba(212,175,55,0.05));border:2px solid rgba(212,175,55,0.5);}
+.result-card.fail{background:linear-gradient(135deg,rgba(220,60,60,0.14),rgba(220,60,60,0.04));border:2px solid rgba(220,60,60,0.4);}
+.result-card.nuc {background:linear-gradient(135deg,rgba(160,0,0,0.28),rgba(80,0,0,0.1));border:2px solid rgba(200,0,0,0.65);}
+.result-card.idle{background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.07);}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.9);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;backdrop-filter:blur(6px);}
+.confirm-box{background:#160404;border:2px solid rgba(200,0,0,0.6);border-radius:22px;padding:26px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 0 60px rgba(180,0,0,0.45);}
+.buy-box{background:#0e0e14;border-radius:22px;padding:24px 20px;max-width:340px;width:100%;text-align:center;}
+.btn-yes{width:100%;padding:13px;background:linear-gradient(135deg,#8b0000,#cc0000);border:none;border-radius:12px;color:#fff;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;margin-bottom:10px;transition:all 0.2s;}
+.btn-yes:hover{transform:scale(1.02);}
+.btn-no {width:100%;padding:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;color:rgba(240,236,228,0.55);font-family:inherit;font-size:13px;cursor:pointer;}
+.btn-buy{width:100%;padding:13px;border:none;border-radius:12px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;margin-bottom:10px;transition:all 0.2s;}
+.btn-buy:hover{transform:scale(1.02);}
+.goal-pbar-bg  {height:14px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden;}
+.goal-pbar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#b8860b,#d4af37,#f5d470,#d4af37,#b8860b);background-size:200% auto;animation:shimmer 3s linear infinite;transition:width 1s ease;}
+.milestone-row{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:13px;border:1.5px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);}
+.milestone-row.reached{background:rgba(212,175,55,0.1);border-color:rgba(212,175,55,0.4);}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.lvl-bar-bg  {height:5px;background:rgba(255,255,255,0.07);border-radius:99px;overflow:hidden;margin-top:4px;}
+.lvl-bar-fill{height:100%;border-radius:99px;transition:width 0.8s ease;}
+.shop-item{border-radius:16px;padding:14px;border:2px solid;transition:all 0.25s;cursor:pointer;position:relative;overflow:hidden;}
+.shop-item:hover{transform:translateY(-2px);}
+.shop-item.purchased{opacity:0.7;}
+.shop-item.cant-afford{opacity:0.45;cursor:not-allowed;}
+.shop-item.flash{animation:buyPop 0.5s ease;}
+.cat-btn{padding:7px 13px;border:1.5px solid rgba(255,255,255,0.1);border-radius:20px;background:transparent;color:rgba(240,236,228,0.5);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+.cat-btn.active{background:rgba(212,175,55,0.15);border-color:#d4af37;color:#f5d470;}
+.coin-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(212,175,55,0.15);border:1.5px solid rgba(212,175,55,0.4);border-radius:20px;padding:5px 12px;}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d4af37"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="عاداتي"/>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect}=React;
+
+const CORE_TASKS=[{id:"study",label:"دراسة",icon:"📚"},{id:"eat",label:"أكل",icon:"🍽️"},{id:"prayer",label:"صلاة",icon:"🕌"}];
+const BONUS_TASKS=[{id:"sleep",label:"نوم",icon:"😴"},{id:"exercise",label:"تمارين",icon:"💪"},{id:"shower",label:"استحمام",icon:"🚿"}];
+const GOAL_START=(()=>{const d=new Date();return d.toISOString().split("T")[0];})();
+const GOAL_TOTAL_DAYS=335,MAX_LEVEL=100,COINS_PER_DAY=5;
+
+const SHOP_ITEMS=[
+  {id:"muscle",cat:"body",icon:"🏋️",name:"القوة العضلية",desc:"بناء عضلات ملحوظة خلال 11 شهر من التمرين المنتظم",price:180,rare:"legendary"},
+  {id:"weight",cat:"body",icon:"⚖️",name:"زيادة وزن 23kg",desc:"الوصول لوزن جسم أعلى بـ 23kg عن وزنك الحالي عبر التغذية والتمرين المنتظم",price:220,rare:"legendary"},
+  {id:"stamina",cat:"body",icon:"🫁",name:"التحمل والطاقة",desc:"القدرة على التمرين 45+ دقيقة دون توقف",price:150,rare:"epic"},
+  {id:"posture",cat:"body",icon:"🧍",name:"القوام والمظهر",desc:"تحسن واضح في القوام نتيجة الالتزام اليومي",price:120,rare:"rare"},
+  {id:"grade",cat:"study",icon:"🎓",name:"معدل فوق 14",desc:"تحقيق معدل أكاديمي يتجاوز 14 في الفصل القادم",price:300,rare:"legendary"},
+  {id:"focus",cat:"study",icon:"🧠",name:"تطوير التركيز",desc:"القدرة على الدراسة 2+ ساعة متواصلة بتركيز كامل",price:160,rare:"epic"},
+  {id:"memory",cat:"study",icon:"💡",name:"تقوية الذاكرة",desc:"تحسن ملحوظ في حفظ واسترجاع المعلومات",price:140,rare:"epic"},
+  {id:"notes",cat:"study",icon:"📝",name:"نظام مذاكرة احترافي",desc:"بناء طريقة مذاكرة منظمة وفعّالة تماماً",price:100,rare:"rare"},
+  {id:"discipline",cat:"mind",icon:"⚔️",name:"الانضباط الذاتي",desc:"القدرة على الالتزام حتى في أصعب الأيام",price:250,rare:"legendary"},
+  {id:"mindset",cat:"mind",icon:"🌟",name:"العقلية المنتجة",desc:"تحول حقيقي في طريقة تفكيرك نحو النمو",price:200,rare:"epic"},
+  {id:"patience",cat:"mind",icon:"🧘",name:"الصبر والثبات",desc:"التعامل مع الضغوط بهدوء وثبات",price:130,rare:"rare"},
+  {id:"confidence",cat:"mind",icon:"💎",name:"الثقة بالنفس",desc:"شعور حقيقي بالثقة نتيجة إنجازاتك المتراكمة",price:170,rare:"epic"},
+  {id:"routine",cat:"habit",icon:"🌅",name:"الروتين الصباحي",desc:"روتين صباحي ثابت ومنتج يبدأ به كل يوم",price:110,rare:"rare"},
+  {id:"sleep2",cat:"habit",icon:"😴",name:"نوم منتظم",desc:"جدول نوم ثابت يمنحك طاقة وتركيز أفضل",price:90,rare:"common"},
+  {id:"phone",cat:"habit",icon:"📵",name:"السيطرة على الهاتف",desc:"تقليل وقت الهاتف لأقل من ساعة يومياً",price:140,rare:"rare"},
+  {id:"noprocra",cat:"habit",icon:"🚀",name:"التغلب على التسويف",desc:"القضاء على التسويف والبدء الفوري بالمهام",price:190,rare:"epic"},
+  {id:"champion",cat:"final",icon:"👑",name:"بطل الـ 11 شهر",desc:"إكمال الرحلة كاملة والوصول لأفضل نسخة منك",price:500,rare:"mythic"},
+];
+
+const RARITY={
+  common:  {label:"عادي",  color:"#90a4ae",bg:"rgba(144,164,174,0.1)", border:"rgba(144,164,174,0.3)"},
+  rare:    {label:"نادر",  color:"#40c4ff",bg:"rgba(64,196,255,0.1)",  border:"rgba(64,196,255,0.35)"},
+  epic:    {label:"ملحمي", color:"#e040fb",bg:"rgba(224,64,251,0.1)",  border:"rgba(224,64,251,0.35)"},
+  legendary:{label:"أسطوري",color:"#d4af37",bg:"rgba(212,175,55,0.12)",border:"rgba(212,175,55,0.45)"},
+  mythic:  {label:"خرافي", color:"#ff6b6b",bg:"rgba(255,107,107,0.12)",border:"rgba(255,107,107,0.5)",glow:"0 0 20px rgba(255,107,107,0.4)"},
+};
+const CAT_LABELS={body:"💪 الجسم",study:"📚 الدراسة",mind:"🧠 العقل",habit:"⏰ العادات",final:"🏆 الختام"};
+const arabicDays=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const MILESTONES=[{days:7,label:"أسبوع كامل",icon:"🌱",lvl:3},{days:30,label:"شهر كامل",icon:"🌿",lvl:9},{days:90,label:"٣ أشهر",icon:"🌳",lvl:27},{days:180,label:"نصف المشوار",icon:"⚡",lvl:54},{days:270,label:"٩ أشهر",icon:"🔥",lvl:81},{days:335,label:"الهدف الكامل",icon:"👑",lvl:100}];
+
+function getTodayKey(){return new Date().toISOString().split("T")[0];}
+function getWeekDays(){const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().split("T")[0]);}return days;}
+function getDayResult(r){if(!r)return null;const core=CORE_TASKS.filter(t=>r[t.id]).length,bonus=BONUS_TASKS.filter(t=>r[t.id]).length,nuc=!!r.__nothing;return{isSuccess:!nuc&&core===3,coreCompleted:core,bonusCount:bonus,isNuclear:nuc};}
+function daysBetween(a,b){return Math.floor((new Date(b)-new Date(a))/86400000);}
+function getGoalEndDate(){const d=new Date(GOAL_START);d.setDate(d.getDate()+GOAL_TOTAL_DAYS-1);return d.toISOString().split("T")[0];}
+function formatFullDate(s){return new Date(s+"T00:00:00").toLocaleDateString("ar-SA",{day:"numeric",month:"long",year:"numeric"});}
+function getLevelInfo(s){const lv=Math.min(MAX_LEVEL,s>0?Math.floor(s/GOAL_TOTAL_DAYS*MAX_LEVEL)+1:0);const cur=Math.floor((lv-1)/MAX_LEVEL*GOAL_TOTAL_DAYS);const nxt=lv>=MAX_LEVEL?GOAL_TOTAL_DAYS:Math.floor(lv/MAX_LEVEL*GOAL_TOTAL_DAYS);const prog=s-cur,need=nxt-cur;return{level:lv,pct:lv>=MAX_LEVEL?100:Math.round(prog/need*100),progressInLevel:prog,neededForNextLevel:need};}
+function getLevelTitle(lv){if(lv>=100)return{title:"أسطورة",color:"#ffd700",bg:"rgba(255,215,0,0.15)",icon:"👑"};if(lv>=90)return{title:"محترف",color:"#e040fb",bg:"rgba(224,64,251,0.12)",icon:"💎"};if(lv>=75)return{title:"متقدم",color:"#40c4ff",bg:"rgba(64,196,255,0.12)",icon:"🚀"};if(lv>=50)return{title:"متوسط",color:"#69f0ae",bg:"rgba(105,240,174,0.12)",icon:"⚡"};if(lv>=25)return{title:"مبتدئ",color:"#d4af37",bg:"rgba(212,175,55,0.12)",icon:"🌱"};return{title:"ناشئ",color:"#90a4ae",bg:"rgba(144,164,174,0.1)",icon:"🥚"};}
+
+function StarLevel({stars,size=28}){return(<div style={{display:"flex",gap:size*0.15,alignItems:"center",justifyContent:"center"}}>{[1,2,3].map(i=>(<span key={i} style={{fontSize:size,filter:i<=stars?"drop-shadow(0 0 6px #ffd700)":"grayscale(1) brightness(0.25)",transition:"all 0.4s",transform:i<=stars?"scale(1.1)":"scale(0.9)",display:"inline-block"}}>⭐</span>))}</div>);}
+
+function DayCard({date,record,isToday,onClick}){
+  const result=getDayResult(record),stars=result?(result.isNuclear?0:result.coreCompleted):null;
+  const isWin=result?.isSuccess,isNuc=result?.isNuclear,isLose=result&&!isWin;
+  const dayName=arabicDays[new Date(date+"T00:00:00").getDay()],dayNum=new Date(date+"T00:00:00").getDate();
+  let bg="rgba(255,255,255,0.03)",border="rgba(255,255,255,0.08)",glow="";
+  if(isWin){bg="rgba(212,175,55,0.12)";border="#d4af37";glow="0 0 14px rgba(212,175,55,0.4)";}
+  if(isLose&&!isNuc){bg="rgba(220,60,60,0.1)";border="rgba(220,60,60,0.4)";}
+  if(isNuc){bg="rgba(140,0,0,0.25)";border="rgba(200,0,0,0.6)";glow="0 0 14px rgba(180,0,0,0.4)";}
+  if(isToday&&!result){border="#d4af37";}
+  return(<div onClick={onClick} style={{borderRadius:14,border:`2px solid ${border}`,background:bg,boxShadow:glow,padding:"10px 6px",textAlign:"center",cursor:isToday?"pointer":"default",transition:"all 0.3s",position:"relative",overflow:"hidden"}}>
+    {isWin&&<div style={{position:"absolute",top:0,left:0,right:0,height:3,background:"linear-gradient(90deg,#d4af37,#f5d470)",borderRadius:"14px 14px 0 0"}}/>}
+    {isNuc&&<div style={{position:"absolute",top:0,left:0,right:0,height:3,background:"linear-gradient(90deg,#8b0000,#cc0000)",borderRadius:"14px 14px 0 0"}}/>}
+    <div style={{fontSize:9,color:isToday?"#d4af37":"rgba(240,236,228,0.38)",fontWeight:isToday?700:400,marginBottom:2}}>{dayName.slice(0,3)}</div>
+    <div style={{fontSize:12,fontWeight:900,color:isToday?"#f5d470":"rgba(240,236,228,0.65)",marginBottom:5}}>{dayNum}</div>
+    {!result?(<div style={{fontSize:isToday?18:14,opacity:isToday?1:0.2}}>{isToday?"🎮":"🔒"}</div>)
+      :isNuc?(<div><div style={{fontSize:18}}>💀</div><div style={{fontSize:8,color:"rgba(255,100,100,0.7)",marginTop:2,fontWeight:700}}>FAIL</div></div>)
+      :isWin?(<div><StarLevel stars={stars} size={12}/><div style={{fontSize:8,color:"#d4af37",marginTop:2,fontWeight:700}}>WIN</div></div>)
+      :(<div><StarLevel stars={stars} size={12}/><div style={{fontSize:8,color:"rgba(220,100,100,0.8)",marginTop:2,fontWeight:700}}>{stars}/3</div></div>)}
+  </div>);
+}
+
+function LevelCard({level,pct,title,color,bg,icon,neededForNextLevel,progressInLevel,isMax}){
+  const C=2*Math.PI*28,dash=(pct/100)*C;
+  return(<div style={{background:bg,border:`2px solid ${color}40`,borderRadius:20,padding:"20px 16px",textAlign:"center",boxShadow:`0 0 30px ${color}25`}}>
+    <div style={{position:"relative",width:80,height:80,margin:"0 auto 14px"}}>
+      <svg width="80" height="80" style={{transform:"rotate(-90deg)"}}>
+        <circle cx="40" cy="40" r="28" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="6"/>
+        <circle cx="40" cy="40" r="28" fill="none" stroke={color} strokeWidth="6" strokeDasharray={`${dash} ${C}`} strokeLinecap="round" style={{transition:"stroke-dasharray 1s ease",filter:`drop-shadow(0 0 6px ${color})`}}/>
+      </svg>
+      <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+        <div style={{fontSize:11,color,fontWeight:900,lineHeight:1}}>LVL</div>
+        <div style={{fontSize:24,fontWeight:900,color,lineHeight:1.1}}>{level}</div>
+      </div>
+    </div>
+    <div style={{fontSize:22,marginBottom:4}}>{icon}</div>
+    <div style={{fontSize:17,fontWeight:900,color,marginBottom:4}}>{title}</div>
+    {!isMax?(<>
+      <div style={{fontSize:12,color:"rgba(240,236,228,0.45)",marginBottom:10}}>{progressInLevel}/{neededForNextLevel} يوم للمستوى التالي</div>
+      <div style={{height:6,background:"rgba(255,255,255,0.07)",borderRadius:99,overflow:"hidden"}}>
+        <div style={{height:"100%",borderRadius:99,background:`linear-gradient(90deg,${color}99,${color})`,width:`${pct}%`,transition:"width 1s ease",boxShadow:`0 0 8px ${color}`}}/>
+      </div>
+      <div style={{fontSize:10,color:"rgba(240,236,228,0.3)",marginTop:5}}>{pct}% XP</div>
+    </>):(<div style={{fontSize:13,color,fontWeight:700,marginTop:6}}>🎉 الحد الأقصى!</div>)}
+  </div>);
+}
+
+function App(){
+  const [records,setRecords]=useState(()=>{try{return JSON.parse(localStorage.getItem("habit_records")||"{}");}catch{return{};}});
+  const [purchased,setPurchased]=useState(()=>{try{return JSON.parse(localStorage.getItem("purchased_items")||"[]");}catch{return[];}});
+  const [view,setView]=useState("today");
+  const [animating,setAnimating]=useState(null);
+  const [confirmNothing,setConfirm]=useState(false);
+  const [nucShake,setNucShake]=useState(false);
+  const [buyConfirm,setBuyConfirm]=useState(null);
+  const [shopCat,setShopCat]=useState("all");
+  const [buyFlash,setBuyFlash]=useState(null);
+
+  const todayKey=getTodayKey(),todayRecord=records[todayKey]||{},isNuclear=!!todayRecord.__nothing;
+  useEffect(()=>{localStorage.setItem("habit_records",JSON.stringify(records));},[records]);
+  useEffect(()=>{localStorage.setItem("purchased_items",JSON.stringify(purchased));},[purchased]);
+
+  function toggle(taskId){if(isNuclear)return;setAnimating(taskId);setTimeout(()=>setAnimating(null),400);setRecords(p=>({...p,[todayKey]:{...p[todayKey],[taskId]:!p[todayKey]?.[taskId]}}));}
+  function activateNuclear(){setNucShake(true);setTimeout(()=>setNucShake(false),600);setRecords(p=>({...p,[todayKey]:{__nothing:true}}));setConfirm(false);}
+  function cancelNuclear(){setRecords(p=>({...p,[todayKey]:{__nothing:false}}));}
+  function resetToday(){setRecords(p=>{const u={...p};delete u[todayKey];return u;});}
+
+  const coreCompleted=isNuclear?0:CORE_TASKS.filter(t=>todayRecord[t.id]).length;
+  const isSuccess=!isNuclear&&coreCompleted===3;
+  const bonusCompleted=isNuclear?0:BONUS_TASKS.filter(t=>todayRecord[t.id]).length;
+  const totalCompleted=coreCompleted+bonusCompleted,todayStars=isNuclear?0:coreCompleted;
+  const weekDays=getWeekDays(),weekResults=weekDays.map(d=>({date:d,result:getDayResult(records[d])}));
+  const successDaysWeek=weekResults.filter(w=>w.result?.isSuccess).length,nuclearDays=weekResults.filter(w=>w.result?.isNuclear).length;
+  const goalEndDate=getGoalEndDate(),today=getTodayKey();
+  const elapsedDays=Math.max(0,daysBetween(GOAL_START,today)+1),activeDays=Math.min(elapsedDays,GOAL_TOTAL_DAYS),daysRemaining=Math.max(0,GOAL_TOTAL_DAYS-activeDays),hasStarted=today>=GOAL_START;
+  const goalSuccessDays=Object.entries(records).filter(([d,r])=>d>=GOAL_START&&d<=goalEndDate&&getDayResult(r)?.isSuccess).length;
+  const goalCommitPct=activeDays>0?Math.round(goalSuccessDays/activeDays*100):0,overallPct=Math.round(activeDays/GOAL_TOTAL_DAYS*100);
+  const totalCoins=goalSuccessDays*COINS_PER_DAY,spentCoins=purchased.reduce((s,id)=>{const it=SHOP_ITEMS.find(x=>x.id===id);return s+(it?it.price:0);},0),availableCoins=totalCoins-spentCoins;
+  function calcStreak(){let c=0,b=0;for(const d of Object.keys(records).sort()){if(d<GOAL_START)continue;getDayResult(records[d])?.isSuccess?(c++,b=Math.max(b,c)):(c=0);}return b;}
+  const bestStreak=calcStreak(),lvlInfo=getLevelInfo(goalSuccessDays),lvlTitle=getLevelTitle(lvlInfo.level),isMaxLevel=lvlInfo.level>=MAX_LEVEL;
+  function buyItem(item){if(purchased.includes(item.id)||availableCoins<item.price)return;setPurchased(p=>[...p,item.id]);setBuyFlash(item.id);setTimeout(()=>setBuyFlash(null),1200);setBuyConfirm(null);}
+  const filteredItems=shopCat==="all"?SHOP_ITEMS:SHOP_ITEMS.filter(x=>x.cat===shopCat);
+
+  return(
+    <div style={{minHeight:"100vh",background:isNuclear?"#0d0505":"#0a0a0c",fontFamily:"'Tajawal','Cairo',sans-serif",direction:"rtl",color:"#f0ece4",overflowX:"hidden",transition:"background 0.6s"}}>
+
+      {confirmNothing&&(<div className="overlay"><div className="confirm-box">
+        <div style={{fontSize:42,marginBottom:10}}>☠️</div>
+        <div style={{fontSize:17,fontWeight:900,color:"#ff4444",marginBottom:8}}>أقصى العقوبات!</div>
+        <div style={{fontSize:12,color:"rgba(240,236,228,0.6)",lineHeight:1.9,marginBottom:22}}>هل أنت متأكد؟<br/>ستخسر المرحلة وتفقد 5 عملات! 💀</div>
+        <button className="btn-yes" onClick={activateNuclear}>نعم، خسرت اليوم</button>
+        <button className="btn-no" onClick={()=>setConfirm(false)}>إلغاء — سأحاول</button>
+      </div></div>)}
+
+      {buyConfirm&&(()=>{const item=buyConfirm,r=RARITY[item.rare],canAfford=availableCoins>=item.price;return(
+        <div className="overlay"><div className="buy-box" style={{border:`2px solid ${r.border}`,boxShadow:r.glow||`0 0 30px ${r.color}30`}}>
+          <div style={{fontSize:44,marginBottom:8}}>{item.icon}</div>
+          <div style={{fontSize:10,color:r.color,fontWeight:700,letterSpacing:"1px",marginBottom:4}}>{r.label}</div>
+          <div style={{fontSize:17,fontWeight:900,color:r.color,marginBottom:6}}>{item.name}</div>
+          <div style={{fontSize:12,color:"rgba(240,236,228,0.55)",lineHeight:1.7,marginBottom:16}}>{item.desc}</div>
+          <div className="coin-badge" style={{margin:"0 auto 18px"}}><span style={{fontSize:16}}>🪙</span><span style={{fontSize:15,fontWeight:900,color:"#d4af37"}}>{item.price}</span><span style={{fontSize:11,color:"rgba(240,236,228,0.5)"}}>عملة</span></div>
+          {canAfford?(<button className="btn-buy" style={{background:`linear-gradient(135deg,${r.color}88,${r.color})`,color:"#0a0a0c"}} onClick={()=>buyItem(item)}>🛒 اشتري هذا الإنجاز</button>):(<div style={{fontSize:12,color:"#ff8080",marginBottom:14,padding:"10px",background:"rgba(255,0,0,0.08)",borderRadius:10}}>⚠️ تحتاج {item.price-availableCoins} عملة إضافية</div>)}
+          <button className="btn-no" onClick={()=>setBuyConfirm(null)}>إغلاق</button>
+        </div></div>
+      );})()}
+
+      {/* HEADER */}
+      <div style={{padding:"20px 16px 0"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4}}>
+          <div>
+            <div style={{fontSize:20,fontWeight:900,letterSpacing:"-0.5px"}}>متابع العادات 🎮</div>
+            <div style={{fontSize:11,color:"rgba(240,236,228,0.35)",marginTop:2}}>{new Date().toLocaleDateString("ar-SA",{weekday:"long",day:"numeric",month:"long"})}</div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:7}}>
+            {Object.keys(todayRecord).length>0&&(<button onClick={resetToday} style={{background:"rgba(255,255,255,0.05)",border:"1.5px solid rgba(255,255,255,0.1)",borderRadius:9,padding:"5px 10px",color:"rgba(240,236,228,0.38)",cursor:"pointer",fontFamily:"inherit",fontSize:11,fontWeight:700}}>↺</button>)}
+            <div className="coin-badge"><span style={{fontSize:15}}>🪙</span><span style={{fontSize:14,fontWeight:900,color:"#d4af37"}}>{availableCoins}</span></div>
+            <div style={{background:lvlTitle.bg,border:`2px solid ${lvlTitle.color}50`,borderRadius:13,padding:"4px 10px",textAlign:"center",minWidth:54}}>
+              <div style={{fontSize:9,color:lvlTitle.color,fontWeight:700,opacity:0.8}}>LVL</div>
+              <div style={{fontSize:17,fontWeight:900,color:lvlTitle.color,lineHeight:1.1}}>{lvlInfo.level}</div>
+              <div className="lvl-bar-bg"><div className="lvl-bar-fill" style={{width:`${lvlInfo.pct}%`,background:lvlTitle.color}}/></div>
+            </div>
+            <div style={{background:isNuclear?"rgba(140,0,0,0.3)":isSuccess?"rgba(212,175,55,0.15)":"rgba(255,255,255,0.05)",border:`2px solid ${isNuclear?"rgba(200,0,0,0.7)":isSuccess?"#d4af37":"rgba(255,255,255,0.1)"}`,borderRadius:13,padding:"5px 9px",display:"flex",alignItems:"center",gap:3}}>
+              {isNuclear?<span style={{fontSize:17}}>💀</span>:[1,2,3].map(i=>(<span key={i} style={{fontSize:14,filter:i<=todayStars?"drop-shadow(0 0 5px #ffd700)":"grayscale(1) brightness(0.2)",transition:"all 0.4s"}}>⭐</span>))}
+            </div>
+          </div>
+        </div>
+        <div style={{display:"flex",gap:4,background:"rgba(255,255,255,0.04)",borderRadius:12,padding:4,marginTop:14}}>
+          {[["today","اليوم"],["week","الأسبوع"],["goal","🎯 الهدف"],["level","⚔️ المستوى"],["shop","🛒 المتجر"]].map(([v,l])=>(<button key={v} className={`tab-btn ${view===v?"active":"inactive"}`} onClick={()=>setView(v)}>{l}</button>))}
+        </div>
+      </div>
+
+      {/* TODAY */}
+      {view==="today"&&(<div style={{padding:"16px"}}>
+        <div className={`result-card ${isNuclear?"nuc":isSuccess?"win":totalCompleted>0?"fail":"idle"} ${isSuccess?"win-glow":""} ${nucShake?"nuc-shake":""}`} style={{marginBottom:16}}>
+          {isNuclear?(<><div style={{fontSize:42,marginBottom:6}} className="nuc-pulse">💀</div><div style={{fontSize:16,fontWeight:900,color:"#ff3333",marginBottom:10}}>مرحلة خاسرة!</div><div style={{fontSize:12,color:"rgba(255,180,180,0.75)",lineHeight:2,textAlign:"right"}}><div>🚫 ممنوع: أي ترفيه أو ألعاب</div><div>💪 تمارين ٣٠ دقيقة قبل النوم</div><div>📵 الهاتف بعيداً بعد الساعة ٩</div><div>📔 اكتب سبب فشلك في دفتر</div></div></>)
+          :isSuccess?(<><div style={{marginBottom:10}} className="float"><StarLevel stars={3} size={28}/></div><div style={{fontSize:16,fontWeight:900,color:"#f5d470",marginBottom:6}}>مرحلة مكتملة! 🏆</div><div style={{fontSize:13,color:"#d4af37",fontWeight:700,marginBottom:4}}>+5 🪙 عملات</div><div style={{fontSize:11,color:"rgba(240,236,228,0.6)",lineHeight:1.9}}>🎮 مكافأة: وقت ترفيه بدون ذنب{bonusCompleted>0&&<><br/>⭐ بونص: {bonusCompleted} مهام إضافية</>}</div></>)
+          :totalCompleted>0?(<><div style={{marginBottom:10}}><StarLevel stars={coreCompleted} size={26}/></div><div style={{fontSize:14,fontWeight:700,color:"#ff8080",marginBottom:5}}>{coreCompleted}/3 مهام أساسية</div><div style={{fontSize:11,color:"rgba(240,236,228,0.45)"}}>أكمل الثلاث لتفوز بالمرحلة</div></>)
+          :(<><div style={{fontSize:36,marginBottom:8}}>🎮</div><div style={{fontSize:14,fontWeight:700,marginBottom:4}}>ابدأ المرحلة!</div><div style={{fontSize:11,color:"rgba(240,236,228,0.38)"}}>٣ مهام أساسية = ٣ نجوم + 5 🪙</div></>)}
+        </div>
+        <div style={{fontSize:11,fontWeight:700,color:"#d4af37",letterSpacing:"1px",marginBottom:8}}>✦ الأساسية — {coreCompleted}/3</div>
+        <div style={{display:"flex",flexDirection:"column",gap:7,marginBottom:16}}>
+          {CORE_TASKS.map((task,i)=>{const done=!isNuclear&&!!todayRecord[task.id];return(<button key={task.id} className={`task-btn ${done?"done":""} ${isNuclear?"locked":""} ${animating===task.id?"pop-anim":""}`} onClick={()=>toggle(task.id)}><div className={`check-circle ${done?"core":""}`}>{done?"✓":i+1}</div><span style={{fontSize:19}}>{task.icon}</span><span style={{flex:1,color:done?"#f5d470":"#f0ece4"}}>{task.label}</span>{done&&<span style={{fontSize:16,filter:"drop-shadow(0 0 5px #ffd700)"}}>⭐</span>}</button>);})}
+        </div>
+        <div style={{fontSize:11,fontWeight:700,color:"#64b464",letterSpacing:"1px",marginBottom:8}}>✦ إضافية (بونص) — {bonusCompleted}/3</div>
+        <div style={{display:"flex",flexDirection:"column",gap:7,marginBottom:16}}>
+          {BONUS_TASKS.map(task=>{const done=!isNuclear&&!!todayRecord[task.id];return(<button key={task.id} className={`task-btn ${done?"bonus":""} ${isNuclear?"locked":""} ${animating===task.id?"pop-anim":""}`} onClick={()=>toggle(task.id)}><div className={`check-circle ${done?"bonus":""}`}>{done?"✓":""}</div><span style={{fontSize:19}}>{task.icon}</span><span style={{flex:1,color:done?"#90d490":"rgba(240,236,228,0.62)"}}>{task.label}</span>{done&&<span style={{fontSize:12,color:"#64b464",fontWeight:700}}>+XP</span>}</button>);})}
+        </div>
+        <div style={{fontSize:11,fontWeight:700,color:"rgba(220,60,60,0.55)",letterSpacing:"1px",marginBottom:7}}>⚠️ طارئ</div>
+        {isNuclear?(<div className="nothing-btn active nuc-pulse" style={{justifyContent:"space-between",cursor:"default"}}><span>☠️</span><span style={{flex:1,marginRight:4}}>المرحلة خاسرة</span><span onClick={cancelNuclear} style={{fontSize:11,color:"rgba(255,150,150,0.7)",cursor:"pointer",textDecoration:"underline",flexShrink:0}}>تراجع</span></div>)
+        :(<button className="nothing-btn" onClick={()=>setConfirm(true)}><span>☠️</span><span>لم أفعل شيئاً — خسارة المرحلة</span></button>)}
+      </div>)}
+
+      {/* WEEK */}
+      {view==="week"&&(<div style={{padding:"16px"}}>
+        <div style={{fontSize:11,fontWeight:700,color:"rgba(240,236,228,0.38)",letterSpacing:"1px",marginBottom:9}}>✦ مراحل الأسبوع</div>
+        <div className="week-grid" style={{marginBottom:16}}>{weekDays.map(date=>(<DayCard key={date} date={date} record={records[date]} isToday={date===todayKey} onClick={date===todayKey?()=>setView("today"):undefined}/>))}</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
+          {[{label:"مراحل ناجحة",value:`${successDaysWeek}/7`,icon:"🏆",color:"#d4af37"},{label:"مراحل فاشلة",value:`${weekResults.filter(w=>w.result&&!w.result.isSuccess&&!w.result.isNuclear).length}/7`,icon:"💔",color:"#dc3c3c"},{label:"أيام الصفر",value:`${nuclearDays}/7`,icon:"💀",color:"#ff3333"},{label:"عملات الأسبوع",value:`+${successDaysWeek*COINS_PER_DAY}🪙`,icon:"🪙",color:"#d4af37"}].map(s=>(<div key={s.label} style={{background:"rgba(255,255,255,0.03)",border:"1.5px solid rgba(255,255,255,0.07)",borderRadius:14,padding:"13px",textAlign:"center"}}><div style={{fontSize:20}}>{s.icon}</div><div style={{fontSize:18,fontWeight:900,color:s.color,marginTop:3}}>{s.value}</div><div style={{fontSize:11,color:"rgba(240,236,228,0.38)",marginTop:2}}>{s.label}</div></div>))}
+        </div>
+        {successDaysWeek>=5?(<div className="result-card win win-glow" style={{textAlign:"center"}}><div style={{marginBottom:10}}><StarLevel stars={3} size={26}/></div><div style={{fontSize:15,fontWeight:900,color:"#f5d470"}}>أسبوع ممتاز!</div><div style={{fontSize:12,color:"rgba(240,236,228,0.6)",marginTop:6}}>مكافأة: يوم ترفيه ممتد 🎉</div></div>)
+        :(<div className="result-card idle" style={{textAlign:"center"}}><div style={{fontSize:24,marginBottom:5}}>💪</div><div style={{fontSize:13,fontWeight:700}}>{successDaysWeek>0?`تحتاج ${5-successDaysWeek} مراحل للمكافأة`:"ابدأ أول مرحلة!"}</div></div>)}
+      </div>)}
+
+      {/* GOAL */}
+      {view==="goal"&&(<div style={{padding:"16px"}}>
+        <div style={{background:"linear-gradient(135deg,rgba(212,175,55,0.13),rgba(212,175,55,0.04))",border:"1.5px solid rgba(212,175,55,0.3)",borderRadius:20,padding:"18px 15px",marginBottom:13,textAlign:"center"}}>
+          <div style={{fontSize:30,marginBottom:5}} className="float">🎯</div>
+          <div style={{fontSize:17,fontWeight:900,color:"#f5d470",marginBottom:3}}>هدف الـ 11 شهراً</div>
+          <div style={{fontSize:11,color:"rgba(240,236,228,0.36)",marginBottom:14}}>{formatFullDate(GOAL_START)} ← {formatFullDate(goalEndDate)}</div>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:11,color:"rgba(240,236,228,0.42)"}}>تقدم الرحلة</span><span style={{fontSize:12,fontWeight:900,color:"#d4af37"}}>{overallPct}%</span></div>
+          <div className="goal-pbar-bg"><div className="goal-pbar-fill" style={{width:`${overallPct}%`}}/></div>
+          <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}><span style={{fontSize:10,color:"rgba(240,236,228,0.28)"}}>{hasStarted?`يوم ${activeDays}`:"لم يبدأ"}</span><span style={{fontSize:10,color:"rgba(240,236,228,0.28)"}}>{GOAL_TOTAL_DAYS} يوم</span></div>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:13}}>
+          {[{label:"مراحل ناجحة",value:goalSuccessDays,icon:"🏆",color:"#d4af37"},{label:"نسبة الالتزام",value:`${goalCommitPct}%`,icon:"📊",color:goalCommitPct>=80?"#64b464":goalCommitPct>=50?"#e8a030":"#dc3c3c"},{label:"أيام متبقية",value:hasStarted?daysRemaining:GOAL_TOTAL_DAYS,icon:"⏳",color:"#a0c4ff"},{label:"عملات متاحة",value:`${availableCoins}🪙`,icon:"🪙",color:"#d4af37"}].map(s=>(<div key={s.label} style={{background:"rgba(255,255,255,0.03)",border:"1.5px solid rgba(255,255,255,0.07)",borderRadius:14,padding:"12px",textAlign:"center"}}><div style={{fontSize:19}}>{s.icon}</div><div style={{fontSize:18,fontWeight:900,color:s.color,marginTop:3}}>{s.value}</div><div style={{fontSize:10,color:"rgba(240,236,228,0.38)",marginTop:2}}>{s.label}</div></div>))}
+        </div>
+        <div style={{fontSize:11,fontWeight:700,color:"rgba(240,236,228,0.36)",letterSpacing:"1px",marginBottom:9}}>✦ المحطات</div>
+        <div style={{display:"flex",flexDirection:"column",gap:7}}>
+          {MILESTONES.map(m=>{const reached=goalSuccessDays>=m.days;return(<div key={m.days} className={`milestone-row ${reached?"reached":""}`}><div style={{fontSize:22,opacity:reached?1:0.28}}>{m.icon}</div><div style={{flex:1}}><div style={{fontSize:13,fontWeight:700,color:reached?"#f5d470":"rgba(240,236,228,0.42)"}}>{m.label}</div><div style={{fontSize:10,color:"rgba(240,236,228,0.28)",marginTop:1}}>{m.days} يوم · LVL {m.lvl}</div></div>{reached?<StarLevel stars={3} size={14}/>:<span style={{fontSize:18,opacity:0.25}}>🔒</span>}</div>);})}
+        </div>
+      </div>)}
+
+      {/* LEVEL */}
+      {view==="level"&&(<div style={{padding:"16px"}}>
+        <div style={{marginBottom:14}}><LevelCard level={lvlInfo.level} pct={lvlInfo.pct} title={lvlTitle.title} color={lvlTitle.color} bg={lvlTitle.bg} icon={lvlTitle.icon} neededForNextLevel={lvlInfo.neededForNextLevel} progressInLevel={lvlInfo.progressInLevel} isMax={isMaxLevel}/></div>
+        <div style={{fontSize:11,fontWeight:700,color:"rgba(240,236,228,0.38)",letterSpacing:"1px",marginBottom:10}}>✦ مراحل التطور</div>
+        <div style={{display:"flex",flexDirection:"column",gap:7,marginBottom:14}}>
+          {[{range:"1 - 24",title:"ناشئ",icon:"🥚",color:"#90a4ae",days:"1 - 80",reached:lvlInfo.level>=1},{range:"25 - 49",title:"مبتدئ",icon:"🌱",color:"#d4af37",days:"81 - 163",reached:lvlInfo.level>=25},{range:"50 - 74",title:"متوسط",icon:"⚡",color:"#69f0ae",days:"164 - 248",reached:lvlInfo.level>=50},{range:"75 - 89",title:"متقدم",icon:"🚀",color:"#40c4ff",days:"249 - 297",reached:lvlInfo.level>=75},{range:"90 - 99",title:"محترف",icon:"💎",color:"#e040fb",days:"298 - 334",reached:lvlInfo.level>=90},{range:"100",title:"أسطورة",icon:"👑",color:"#ffd700",days:"335 يوم",reached:lvlInfo.level>=100}].map(tier=>{
+            const [lo,hi]=tier.range.includes("-")?tier.range.split("-").map(x=>parseInt(x.trim())):[parseInt(tier.range),parseInt(tier.range)];
+            const isCurrent=lvlInfo.level>=lo&&lvlInfo.level<=hi;
+            return(<div key={tier.range} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 13px",borderRadius:13,background:isCurrent?`${tier.color}14`:tier.reached?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.015)",border:`1.5px solid ${isCurrent?tier.color+"60":tier.reached?"rgba(255,255,255,0.1)":"rgba(255,255,255,0.05)"}`,opacity:tier.reached?1:0.45}}>
+              <div style={{fontSize:22,filter:tier.reached?"none":"grayscale(1) brightness(0.4)"}}>{tier.icon}</div>
+              <div style={{flex:1}}><div style={{display:"flex",alignItems:"center",gap:7}}><span style={{fontSize:13,fontWeight:900,color:tier.reached?tier.color:"rgba(240,236,228,0.5)"}}>{tier.title}</span>{isCurrent&&<span style={{fontSize:10,background:tier.color,color:"#0a0a0c",borderRadius:6,padding:"1px 7px",fontWeight:900}}>أنت هنا</span>}</div><div style={{fontSize:10,color:"rgba(240,236,228,0.3)",marginTop:2}}>LVL {tier.range} · {tier.days} يوم</div></div>
+              {tier.reached&&!isCurrent&&<span style={{fontSize:15}}>✅</span>}
+              {isCurrent&&<div style={{textAlign:"center"}}><div style={{fontSize:11,fontWeight:900,color:tier.color}}>LVL {lvlInfo.level}</div><div style={{fontSize:9,color:"rgba(240,236,228,0.35)",marginTop:1}}>{lvlInfo.pct}% XP</div></div>}
+              {!tier.reached&&<span style={{fontSize:15,opacity:0.3}}>🔒</span>}
+            </div>);
+          })}
+        </div>
+        <div style={{padding:"13px",background:"rgba(255,255,255,0.02)",border:"1px solid rgba(255,255,255,0.06)",borderRadius:13,textAlign:"center"}}>
+          <div style={{fontSize:12,color:"rgba(240,236,228,0.5)",marginBottom:6}}>XP إجمالي</div>
+          <div style={{fontSize:24,fontWeight:900,color:lvlTitle.color,marginBottom:2}}>{goalSuccessDays} / {GOAL_TOTAL_DAYS}</div>
+          <div style={{fontSize:11,color:"rgba(240,236,228,0.35)"}}>يوم ناجح = نقطة XP + 5 🪙</div>
+        </div>
+      </div>)}
+
+      {/* SHOP */}
+      {view==="shop"&&(<div style={{padding:"16px"}}>
+        <div style={{background:"linear-gradient(135deg,rgba(212,175,55,0.15),rgba(212,175,55,0.04))",border:"2px solid rgba(212,175,55,0.4)",borderRadius:18,padding:"16px",marginBottom:14,display:"flex",alignItems:"center",gap:14}}>
+          <div style={{fontSize:36}} className="float">🪙</div>
+          <div style={{flex:1}}><div style={{fontSize:11,color:"rgba(240,236,228,0.45)",marginBottom:2}}>رصيدك الحالي</div><div style={{fontSize:28,fontWeight:900,color:"#f5d470",lineHeight:1}}>{availableCoins}</div><div style={{fontSize:10,color:"rgba(240,236,228,0.35)",marginTop:2}}>إجمالي {totalCoins} · مصروف {spentCoins}</div></div>
+          <div style={{textAlign:"center"}}><div style={{fontSize:11,color:"rgba(240,236,228,0.45)"}}>مشترى</div><div style={{fontSize:20,fontWeight:900,color:"#64b464"}}>{purchased.length}/{SHOP_ITEMS.length}</div></div>
+        </div>
+        <div style={{display:"flex",gap:7,overflowX:"auto",paddingBottom:4,marginBottom:14}}>
+          {[["all","الكل"],...Object.entries(CAT_LABELS)].map(([k,l])=>(<button key={k} className={`cat-btn ${shopCat===k?"active":""}`} onClick={()=>setShopCat(k)}>{l}</button>))}
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}>
+          {filteredItems.map(item=>{const r=RARITY[item.rare],isPurchased=purchased.includes(item.id),canAfford=availableCoins>=item.price;return(
+            <div key={item.id} className={`shop-item ${isPurchased?"purchased":!canAfford?"cant-afford":""} ${buyFlash===item.id?"flash":""}`} style={{background:r.bg,borderColor:r.border,boxShadow:isPurchased?`0 0 12px ${r.color}30`:r.glow||""}} onClick={()=>!isPurchased&&setBuyConfirm(item)}>
+              {isPurchased&&<div style={{position:"absolute",top:10,left:10,fontSize:11,background:"#64b464",color:"#fff",borderRadius:8,padding:"2px 8px",fontWeight:900}}>✓ محقق</div>}
+              <div style={{display:"flex",alignItems:"flex-start",gap:12}}>
+                <div style={{fontSize:32,flexShrink:0}}>{item.icon}</div>
+                <div style={{flex:1}}>
+                  <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:3,flexWrap:"wrap"}}><span style={{fontSize:14,fontWeight:900,color:r.color}}>{item.name}</span><span style={{fontSize:9,background:`${r.color}25`,color:r.color,borderRadius:6,padding:"1px 7px",fontWeight:700,border:`1px solid ${r.color}50`}}>{r.label}</span></div>
+                  <div style={{fontSize:11,color:"rgba(240,236,228,0.5)",lineHeight:1.6,marginBottom:8}}>{item.desc}</div>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                    <div className="coin-badge" style={{padding:"3px 9px"}}><span style={{fontSize:13}}>🪙</span><span style={{fontSize:13,fontWeight:900,color:canAfford||isPurchased?"#d4af37":"#ff8080"}}>{item.price}</span></div>
+                    {isPurchased?<span style={{fontSize:12,color:"#64b464",fontWeight:700}}>✓ تم الشراء</span>:canAfford?<span style={{fontSize:11,color:r.color,fontWeight:700}}>اضغط للشراء →</span>:<span style={{fontSize:10,color:"rgba(255,128,128,0.7)"}}>تحتاج {item.price-availableCoins}🪙 أكثر</span>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );})}
+        </div>
+        <div style={{marginTop:16,padding:"12px",background:"rgba(255,255,255,0.02)",border:"1px solid rgba(255,255,255,0.05)",borderRadius:12,textAlign:"center"}}>
+          <div style={{fontSize:11,color:"rgba(240,236,228,0.35)",lineHeight:1.8}}>💡 كل يوم ناجح = 5 🪙<br/>الإجمالي عند الهدف: <strong style={{color:"#d4af37"}}>1,675 🪙</strong></div>
+        </div>
+      </div>)}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
